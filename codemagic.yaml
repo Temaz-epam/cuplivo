@@ -29,13 +29,12 @@ workflows:
         script: |
           flutter build ios --release --no-codesign
       - name: Package the ipa
+        working_dir: build/ios/iphoneos
         script: |
-          cd build/ios/iphoneos
           mkdir Payload
           cp -r Runner.app Payload/
-          VERSION=$(grep 'version:' ../../pubspec.yaml | sed 's/version: //' | tr -d ' ')
-          zip -r ../../../Cuplivo_ios_${VERSION}.ipa Payload
-          mv ../../../Cuplivo_ios_${VERSION}.ipa $CM_BUILD_DIR/
+          VERSION=$(grep 'version:' "$CM_BUILD_DIR/pubspec.yaml" | sed 's/version: //' | tr -d ' ')
+          zip -r "$CM_BUILD_DIR/Cuplivo_ios_${VERSION}.ipa" Payload
     artifacts:
       - build/ios/ipa/*.ipa
       - $CM_BUILD_DIR/*.ipa
