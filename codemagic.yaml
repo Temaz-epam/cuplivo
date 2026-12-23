@@ -1,0 +1,44 @@
+# Cuplivo iOS ipa build on Codemagic (mirrors .github/workflows/ios-only.yml)
+workflows:
+  cuplivo-ios-ipa:
+    name: Cuplivo iOS IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.47.6
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Disable Swift Package Manager
+        script: |
+          flutter config --no-enable-swift-package-manager
+      - name: Get Flutter dependencies
+        script: |
+          flutter pub get
+      - name: Inject fallback secrets
+        script: |
+          mkdir -p lib/secrets
+          cat > lib/secrets/fallback.dart <<'EOF'
+          const String siliconflowFallbackKey = '';
+          EOF
+      - name: Prepare iSH sandbox artifacts
+        script: |
+          brew install meson ninja llvm lld libarchive
+          ios/sandbox/ensure_artifacts.sh
+      - name: Build unsigned iOS app
+        script: |
+          flutter build ios --release --no-codesign
+      - name: Package the ipa
+        working_dir: build/ios/iphoneos
+        script: |
+          mkdir Payload
+          cp -r Runner.app Payload/
+          VERSION=$(grep 'version:' "$CM_BUILD_DIR/pubspec.yaml" | sed 's/version: //' | tr -d ' ')
+          zip -r "$CM_BUILD_DIR/Cuplivo_ios_${VERSION}.ipa" Payload
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - $CM_BUILD_DIR/*.ipa
+    publishing:
+      email:
+        recipients:
+          - 41021462+Temaz-epam@users.noreply.github.com
